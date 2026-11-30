@@ -1,13 +1,12 @@
 {
     "Name": "Pate brisee maison",
-    "Quantity": 2,
+    "Quantity": 4,
     "Ingredients": [
         "250g farine blanche",
         "125g beurre",
         "1 oeufs",
         "4 cac eau",
-        "Sel",
-        "3 cas eau"
+        "Sel"
     ],
     "Steps": [
         "Couper en petits des et laisser ramolir le beurre a temperature ambiante, c'est ce qui fait la difference avec une pate sablee",
