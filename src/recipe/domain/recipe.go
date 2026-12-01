@@ -5,6 +5,7 @@ import (
 )
 
 type Recipe struct {
+	id                   uint64
 	name                 string
 	numberOfPeopleEating uint8
 	ingredients          []*ing.IngredientQuantity
@@ -12,12 +13,17 @@ type Recipe struct {
 }
 
 func NewRecipe(
+	id uint64,
 	name string,
 	numberOfPeopleEating uint8,
 	ingredients []*ing.IngredientQuantity,
 	steps []string,
 ) *Recipe {
-	return &Recipe{name, numberOfPeopleEating, ingredients, steps}
+	return &Recipe{id, name, numberOfPeopleEating, ingredients, steps}
+}
+
+func (r *Recipe) Id() uint64 {
+	return r.id
 }
 
 func (r *Recipe) Name() string {
@@ -37,7 +43,7 @@ func (r *Recipe) Steps() []string {
 }
 
 func (r *Recipe) AdaptQuantity(numberOfPeopleEating uint16) *Recipe {
-	recipe := Recipe{r.name, r.numberOfPeopleEating, r.ingredients, r.steps}
+	recipe := Recipe{r.id, r.name, r.numberOfPeopleEating, r.ingredients, r.steps}
 	for _, ing := range recipe.ingredients {
 		ing.Amount = ing.Amount * float32(numberOfPeopleEating) / float32(r.numberOfPeopleEating)
 	}
