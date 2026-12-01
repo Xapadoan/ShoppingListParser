@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/Xapadoan/shplsprsr/cmd"
+	"github.com/Xapadoan/shplsprsr/env"
 	ing "github.com/Xapadoan/shplsprsr/ingredient"
 	log "github.com/Xapadoan/shplsprsr/logger"
 	mnu "github.com/Xapadoan/shplsprsr/menu"
@@ -10,6 +12,11 @@ import (
 )
 
 func main() {
+	env.LoadEnv("../.env")
+	cmd.RunMigration()
+}
+
+func runServer() {
 	loggerGateway := log.LoggerGateway{}
 	serverGateway := srv.NewServerGateway(&loggerGateway)
 	server := serverGateway.NewHttpServer()

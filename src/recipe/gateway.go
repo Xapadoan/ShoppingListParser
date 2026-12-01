@@ -31,7 +31,7 @@ func (g *RecipeGateway) GetRecipe(id string) (*Recipe, *RecipeError) {
 
 func (g *RecipeGateway) FindRecipes(params *dom.FindRecipesParams) []*dom.Recipe {
 	repo := infra.NewFileRecipeRepository("../assets/recipes", g.ingredientGateway.ParseIngredientQuantity, g.logger)
-	useCase := app.NewFindRecipesUseCase(g.logger, repo)
+	useCase := app.NewFindRecipesUseCase(g.logger, repo.Find)
 
 	return useCase.Exec(params)
 }
