@@ -31,7 +31,7 @@ func (r *JsonRecipe) DomainAdapter(ingredientParser ing.IParseIngredientQuantity
 		ingredients = append(ingredients, ing)
 	}
 
-	return dom.NewRecipe(r.Name, uint8(r.Quantity), ingredients, r.Steps), nil
+	return dom.NewRecipe(0, r.Name, uint8(r.Quantity), ingredients, r.Steps), nil
 }
 
 type JsonIngredientParser = func(text string) (*ing.IngredientQuantity, *dom.RecipeError)
