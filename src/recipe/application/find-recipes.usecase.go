@@ -7,15 +7,15 @@ import (
 )
 
 type FindRecipesUseCase struct {
-	logger log.ILogger
-	repo   dom.IFindRecipe
+	logger     log.ILogger
+	findRecipe dom.IFindRecipe
 }
 
-func NewFindRecipesUseCase(logger log.ILogger, repo dom.IFindRecipe) *FindRecipesUseCase {
-	return &FindRecipesUseCase{logger, repo}
+func NewFindRecipesUseCase(logger log.ILogger, findRecipe dom.IFindRecipe) *FindRecipesUseCase {
+	return &FindRecipesUseCase{logger, findRecipe}
 }
 
 func (u *FindRecipesUseCase) Exec(params *dom.FindRecipesParams) []*dom.Recipe {
-	recipes := u.repo.Find(params)
+	recipes := u.findRecipe(params)
 	return recipes
 }

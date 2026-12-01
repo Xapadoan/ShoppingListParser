@@ -4,6 +4,8 @@ type RecipeErrorCode int
 
 const (
 	Unknown RecipeErrorCode = iota
+	Internal
+	CreateFailed
 	FetchFailed
 	InvalidData
 	NotFound
@@ -24,6 +26,10 @@ func (e *RecipeError) IsNotFound() bool {
 
 func (e RecipeError) String() string {
 	switch e.code {
+	case Internal:
+		return "Internal: " + e.message
+	case CreateFailed:
+		return "Create Failed: " + e.message
 	case FetchFailed:
 		return "Fetch Failed: " + e.message
 	case InvalidData:
