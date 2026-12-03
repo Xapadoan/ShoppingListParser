@@ -7,12 +7,12 @@ import (
 )
 
 type MigrateFileRecipeUsecase struct {
-	getRecipe    dom.IGetRecipe
+	getRecipe    dom.IGetFileRecipe
 	createRecipe dom.ICreateRecipe
 	logger       log.ILogger
 }
 
-func NewMigrateFileRecipeUsecase(getRecipe dom.IGetRecipe, createRecipe dom.ICreateRecipe, logger log.ILogger) *MigrateFileRecipeUsecase {
+func NewMigrateFileRecipeUsecase(getRecipe dom.IGetFileRecipe, createRecipe dom.ICreateRecipe, logger log.ILogger) *MigrateFileRecipeUsecase {
 	return &MigrateFileRecipeUsecase{getRecipe, createRecipe, logger}
 }
 

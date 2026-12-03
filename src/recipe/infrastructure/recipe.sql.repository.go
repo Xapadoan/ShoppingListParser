@@ -2,6 +2,7 @@ package infrastructure
 
 import (
 	"database/sql"
+	"errors"
 
 	ing "github.com/Xapadoan/shplsprsr/ingredient"
 	log "github.com/Xapadoan/shplsprsr/logger"
@@ -13,29 +14,90 @@ type SQLRecipeRepository struct {
 	logger log.ILogger
 }
 
-type recipeIngredientRow struct {
-	Id       uint64
-	RecipeId uint64
-	Amount   uint16
-	Name     string
-	Unit     string
-}
-
-type recipeStepRow struct {
-	RecipeId uint64
-	Text     string
-}
-
-type recipeRow struct {
-	Id                   uint64
-	Name                 string
-	NumberOfPeopleEating uint16
-	Ingredients          []*recipeIngredientRow
-	Steps                []*string
-}
-
 func NewSQLRecipeRepository(db *sql.DB, logger log.ILogger) *SQLRecipeRepository {
 	return &SQLRecipeRepository{db, logger}
+}
+
+func (repo *SQLRecipeRepository) Get(recipeId uint64) (*dom.Recipe, error) {
+	tx, err := repo.db.Begin()
+	if err != nil {
+		repo.logger.Error(err, "Failed to begin transaction")
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	recipeRow := tx.QueryRow(`
+		SELECT id, name, number_of_people_eating
+		FROM recipe
+		WHERE id = ?;
+	`, recipeId)
+
+	var (
+		id                      uint64
+		name                    string
+		number_of_people_eating uint8
+	)
+	if err = recipeRow.Scan(&id, &name, &number_of_people_eating); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, dom.NewRecipeError(dom.NotFound, "Recipe not found")
+		}
+		repo.logger.Error(err, "Failed to scan recipe row")
+		return nil, err
+	}
+
+	recipeIngredientRows, err := tx.Query(`
+		SELECT amount, name, unit
+		FROM recipe_ingredient
+		WHERE recipe_id = ?;
+	`, recipeId)
+	if err != nil {
+		repo.logger.Error(err, "Failed to read recipe_ingredients")
+		return nil, err
+	}
+
+	ingredients := []*ing.IngredientQuantity{}
+	for recipeIngredientRows.Next() {
+		if err = recipeIngredientRows.Err(); err != nil {
+			repo.logger.Error(err, "Failed to iterate ingredient rows")
+			return nil, err
+		}
+		var (
+			amount float32
+			name   string
+			unit   string
+		)
+		if err = recipeIngredientRows.Scan(&amount, &name, &unit); err != nil {
+			repo.logger.Error(err, "Failed to scan recipe_ingredient row")
+			return nil, err
+		}
+		ingredients = append(ingredients, &ing.IngredientQuantity{Amount: amount, Name: name, Unit: unitDomainAdapter(unit)})
+	}
+
+	steps := []string{}
+	recipeStepRows, err := tx.Query(`
+		SELECT text
+		FROM recipe_step
+		WHERE recipe_id = ?;
+	`, recipeId)
+	if err != nil {
+		repo.logger.Error(err, "Failed to read recipe_step")
+		return nil, err
+	}
+	for recipeStepRows.Next() {
+		if err = recipeStepRows.Err(); err != nil {
+			repo.logger.Error(err, "Failed to iterate step rows")
+			return nil, err
+		}
+
+		var text string
+		if err = recipeStepRows.Scan(&text); err != nil {
+			repo.logger.Error(err, "Failed to scan recipe_step row")
+			return nil, err
+		}
+		steps = append(steps, text)
+	}
+
+	return dom.NewRecipe(id, name, number_of_people_eating, ingredients, steps), nil
 }
 
 func (repo *SQLRecipeRepository) Create(params *dom.CreateRecipeParams) (*dom.Recipe, error) {
@@ -69,7 +131,7 @@ func (repo *SQLRecipeRepository) Create(params *dom.CreateRecipeParams) (*dom.Re
 		_, err := tx.Exec(`
 			INSERT INTO recipe_ingredient (recipe_id, amount, name, unit)
 			VALUES (?, ?, ?, ?);
-			`, recipeId, ingredient.Amount, ingredient.Name, repo.sqlEnum(ingredient.Unit))
+			`, recipeId, ingredient.Amount, ingredient.Name, unitSqlAdapter(ingredient.Unit))
 		if err != nil {
 			repo.logger.Error(err, "Failed to insert recipe ingredient")
 			return nil, dom.NewRecipeError(dom.Internal, "Failed to insert recipe ingredient")
@@ -81,11 +143,10 @@ func (repo *SQLRecipeRepository) Create(params *dom.CreateRecipeParams) (*dom.Re
 		return nil, dom.NewRecipeError(dom.Internal, "Failed to commit transaction")
 	}
 
-	repo.logger.Debug("OK")
 	return dom.NewRecipe(uint64(recipeId), params.Name, uint8(params.NumberOfPeopleEating), params.Ingredients, params.Steps), nil
 }
 
-func (repo *SQLRecipeRepository) sqlEnum(unit ing.Unit) string {
+func unitSqlAdapter(unit ing.Unit) string {
 	switch unit {
 	case ing.Unit_Cac:
 		return "Cac"
@@ -99,5 +160,22 @@ func (repo *SQLRecipeRepository) sqlEnum(unit ing.Unit) string {
 		return "Unit"
 	default:
 		return "Unknown"
+	}
+}
+
+func unitDomainAdapter(unit string) ing.Unit {
+	switch unit {
+	case "Cac":
+		return ing.Unit_Cac
+	case "Cas":
+		return ing.Unit_Cac
+	case "Gram":
+		return ing.Unit_Gram
+	case "Milliliter":
+		return ing.Unit_Milliliter
+	case "Unit":
+		return ing.Unit_Unit
+	default:
+		return ing.Unit_Undefined
 	}
 }

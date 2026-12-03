@@ -1,6 +1,8 @@
 package presentation
 
 import (
+	"strconv"
+
 	dom "github.com/Xapadoan/shplsprsr/recipe/domain"
 
 	log "github.com/Xapadoan/shplsprsr/logger"
@@ -20,12 +22,13 @@ func (h *GetRecipeHandler) HandleGetRecipe(req *srv.RouteRequest, res *srv.Route
 	if len(req.Params) != 1 {
 		return &srv.ServerError{Code: srv.BadRequest}
 	}
-
-	recipe, getErr := h.getRecipe(req.Params[0])
-	if getErr != nil && getErr.IsNotFound() {
-		h.logger.Debug("Recipe with id", req.Params[0], "not found")
-		return &srv.ServerError{Code: srv.NotFound}
+	recipeId, err := strconv.ParseUint(req.Params[0], 10, 64)
+	if err != nil {
+		h.logger.Warn(req.Params[0], "is not a valid uint64")
+		return &srv.ServerError{Code: srv.BadRequest}
 	}
+
+	recipe, getErr := h.getRecipe(recipeId)
 	if getErr != nil {
 		h.logger.Warn("Failed to get recipe with id", req.Params[0], ":\n", getErr.Error())
 		return &srv.ServerError{Code: srv.Internal}

@@ -42,7 +42,7 @@ func (r *Recipe) Steps() []string {
 	return r.steps
 }
 
-func (r *Recipe) AdaptQuantity(numberOfPeopleEating uint16) *Recipe {
+func (r *Recipe) AdaptQuantity(numberOfPeopleEating uint8) *Recipe {
 	recipe := Recipe{r.id, r.name, r.numberOfPeopleEating, r.ingredients, r.steps}
 	for _, ing := range recipe.ingredients {
 		ing.Amount = ing.Amount * float32(numberOfPeopleEating) / float32(r.numberOfPeopleEating)

@@ -21,7 +21,7 @@ func NewFileRecipeRepository(assetsPath string, parseIngredientQuantity ing.IPar
 	return &FileRecipeRepository{assetsPath, parseIngredientQuantity, logger}
 }
 
-func (repo *FileRecipeRepository) Get(id string) (*dom.Recipe, *dom.RecipeError) {
+func (repo *FileRecipeRepository) Get(id string) (*dom.Recipe, error) {
 	path := repo.assetsPath + "/" + id + ".json"
 	repo.logger.Debug("Finding File ", path)
 	_, statErr := os.Stat(path)
@@ -52,18 +52,4 @@ func (repo *FileRecipeRepository) Get(id string) (*dom.Recipe, *dom.RecipeError)
 	}
 
 	return recipe, nil
-}
-
-func (repo *FileRecipeRepository) Find(params *dom.FindRecipesParams) []*dom.Recipe {
-	var recipes []*dom.Recipe
-	for _, id := range params.Ids {
-		recipe, err := repo.Get(id)
-		if err != nil {
-			repo.logger.Warn("Failed to get recipe", id)
-		} else {
-			recipes = append(recipes, recipe)
-		}
-	}
-
-	return recipes
 }

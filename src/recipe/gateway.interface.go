@@ -8,8 +8,7 @@ import (
 
 type IRecipeGateway interface {
 	RegisterRoutes(server srv.IServeHttp)
-	GetRecipe(id string) (*dom.Recipe, *dom.RecipeError)
-	FindRecipes(params *dom.FindRecipesParams) []*dom.Recipe
+	GetRecipe(id uint64) (*dom.Recipe, error)
 }
 
 type Recipe = dom.Recipe

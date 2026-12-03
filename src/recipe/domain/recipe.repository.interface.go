@@ -4,10 +4,11 @@ import (
 	ing "github.com/Xapadoan/shplsprsr/ingredient/domain"
 )
 
-type IGetRecipe = func(id string) (*Recipe, *RecipeError)
+type IGetFileRecipe = func(filename string) (*Recipe, error)
+type IGetRecipe = func(id uint64) (*Recipe, error)
 
 type FindRecipesParams struct {
-	Ids []string
+	Ids []uint64
 }
 type IFindRecipe func(params *FindRecipesParams) []*Recipe
 

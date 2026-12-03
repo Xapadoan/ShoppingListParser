@@ -10,10 +10,10 @@ type GetRecipeUseCase struct {
 	getRecipe dom.IGetRecipe
 }
 
-func (u GetRecipeUseCase) Exec(id string) (*dom.Recipe, *dom.RecipeError) {
+func (u GetRecipeUseCase) Exec(id uint64) (*dom.Recipe, error) {
 	recipe, err := u.getRecipe(id)
 	if err != nil {
-		u.logger.Warn("Failed to get recipe with id ", id, ":\n", err.Error())
+		u.logger.Warn("Failed to get recipe:\n", err.Error())
 		return &dom.Recipe{}, err
 	}
 
