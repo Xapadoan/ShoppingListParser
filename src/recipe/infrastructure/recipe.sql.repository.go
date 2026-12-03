@@ -146,6 +146,60 @@ func (repo *SQLRecipeRepository) Create(params *dom.CreateRecipeParams) (*dom.Re
 	return dom.NewRecipe(uint64(recipeId), params.Name, uint8(params.NumberOfPeopleEating), params.Ingredients, params.Steps), nil
 }
 
+func (repo *SQLRecipeRepository) Find(params *dom.FindRecipesParams) ([]*dom.RecipePreview, error) {
+	tx, err := repo.db.Begin()
+	if err != nil {
+		repo.logger.Error(err, "Failed to start transaction")
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	stmt, args := buildFindQuery(params)
+	rows, err := tx.Query(stmt, args...)
+	if err != nil {
+		repo.logger.Error(err, "Failed to select recipes previews")
+		return nil, err
+	}
+
+	recipes := []*dom.RecipePreview{}
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			repo.logger.Error(err, "Failed to iterate on recipe rows")
+			return nil, err
+		}
+
+		var (
+			id   uint64
+			name string
+		)
+		if err = rows.Scan(&id, &name); err != nil {
+			repo.logger.Error(err, "Failed to scan recipe preview row")
+			return nil, err
+		}
+
+		recipes = append(recipes, dom.NewRecipePreview(id, name))
+	}
+
+	return recipes, nil
+}
+
+func buildFindQuery(params *dom.FindRecipesParams) (string, []any) {
+	selectStatement := "SELECT id, name FROM recipe"
+	limitStatement := " LIMIT ?, ?"
+	limitArgs := []any{
+		params.Pagination.Page * params.Pagination.PageSize,
+		params.Pagination.PageSize,
+	}
+
+	totalNumberOfFilters := len(params.Filters.Ids)
+	if totalNumberOfFilters == 0 {
+		return selectStatement + limitStatement, limitArgs
+	}
+
+	// Do the filter logic here
+	return selectStatement + limitStatement, limitArgs
+}
+
 func unitSqlAdapter(unit ing.Unit) string {
 	switch unit {
 	case ing.Unit_Cac:

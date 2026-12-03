@@ -7,15 +7,19 @@ import (
 )
 
 type FindRecipesUseCase struct {
-	logger     log.ILogger
 	findRecipe dom.IFindRecipe
+	logger     log.ILogger
 }
 
-func NewFindRecipesUseCase(logger log.ILogger, findRecipe dom.IFindRecipe) *FindRecipesUseCase {
-	return &FindRecipesUseCase{logger, findRecipe}
+func NewFindRecipesUseCase(findRecipe dom.IFindRecipe, logger log.ILogger) *FindRecipesUseCase {
+	return &FindRecipesUseCase{findRecipe, logger}
 }
 
-func (u *FindRecipesUseCase) Exec(params *dom.FindRecipesParams) []*dom.Recipe {
-	recipes := u.findRecipe(params)
-	return recipes
+func (u *FindRecipesUseCase) Exec(params *dom.FindRecipesParams) ([]*dom.RecipePreview, error) {
+	recipes, err := u.findRecipe(params)
+	if err != nil {
+		u.logger.Error(err, "Failed to find recipes")
+		return nil, err
+	}
+	return recipes, nil
 }
