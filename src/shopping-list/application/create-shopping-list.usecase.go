@@ -10,7 +10,7 @@ import (
 )
 
 type CreateShoppingListParams = []*struct {
-	RecipeIds            []string
+	RecipeIds            []uint64
 	NumberOfPeopleEating uint8
 }
 
@@ -23,17 +23,18 @@ func NewCreateShoppingListUsecase(recipeGateway rcp.IRecipeGateway, logger log.I
 	return &CreateShoppingListUsecase{recipeGateway, logger}
 }
 
-func (u *CreateShoppingListUsecase) Exec(params *CreateShoppingListParams) (*dom.ShoppingList, *dom.ShoppingListError) {
+func (u *CreateShoppingListUsecase) Exec(params *CreateShoppingListParams) (*dom.ShoppingList, error) {
 	list := &dom.ShoppingList{}
 
 	for _, mealConfig := range *params {
-		recipes := u.recipeGateway.FindRecipes(&rcp.FindRecipesParams{Ids: mealConfig.RecipeIds})
-		if len(recipes) != len(mealConfig.RecipeIds) {
-			u.logger.Warn("Find Recipes Partially failed (" + strconv.Itoa(len(recipes)) + "/" + strconv.Itoa(len(mealConfig.RecipeIds)) + ")")
-		}
+		for _, recipeId := range mealConfig.RecipeIds {
+			recipe, err := u.recipeGateway.GetRecipe(recipeId)
+			if err != nil {
+				u.logger.Error(err, "Failed to get recipe with id", strconv.FormatUint(recipeId, 10))
+				return nil, err
+			}
 
-		for _, recipe := range recipes {
-			recipe.AdaptQuantity(uint16(mealConfig.NumberOfPeopleEating))
+			recipe.AdaptQuantity(mealConfig.NumberOfPeopleEating)
 			list.AddRecipeIngredients(recipe)
 		}
 	}

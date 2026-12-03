@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/Xapadoan/shplsprsr/cmd"
+	db "github.com/Xapadoan/shplsprsr/database"
 	"github.com/Xapadoan/shplsprsr/env"
 	ing "github.com/Xapadoan/shplsprsr/ingredient"
 	log "github.com/Xapadoan/shplsprsr/logger"
@@ -13,11 +13,16 @@ import (
 
 func main() {
 	env.LoadEnv("../.env")
-	cmd.RunMigration()
+	runServer()
 }
 
 func runServer() {
 	loggerGateway := log.LoggerGateway{}
+
+	db, err := db.GetDB()
+	if err != nil {
+		return
+	}
 	serverGateway := srv.NewServerGateway(&loggerGateway)
 	server := serverGateway.NewHttpServer()
 
@@ -26,7 +31,7 @@ func runServer() {
 
 	ingredientGateway := ing.NewIngredientGateway(loggerGateway.NewLogger("[IngredientGateway]"))
 
-	recipeGateway := rcp.NewRecipeGateway(loggerGateway.NewLogger("[RecipeGateway]"), ingredientGateway)
+	recipeGateway := rcp.NewRecipeGateway(ingredientGateway, db, loggerGateway.NewLogger("[RecipeGateway]"))
 	recipeGateway.RegisterRoutes(server)
 
 	shoppingListGateway := shp.NewShoppingListGateway(

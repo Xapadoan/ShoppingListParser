@@ -1,10 +1,10 @@
 package recipe
 
 import (
+	"database/sql"
 	"strings"
 
 	app "github.com/Xapadoan/shplsprsr/recipe/application"
-	dom "github.com/Xapadoan/shplsprsr/recipe/domain"
 	infra "github.com/Xapadoan/shplsprsr/recipe/infrastructure"
 	pres "github.com/Xapadoan/shplsprsr/recipe/presentation"
 
@@ -15,25 +15,19 @@ import (
 
 type RecipeGateway struct {
 	ingredientGateway ing.IIngredientGateway
+	db                *sql.DB
 	logger            log.ILogger
 }
 
-func NewRecipeGateway(logger log.ILogger, ingredientGateway ing.IIngredientGateway) *RecipeGateway {
-	return &RecipeGateway{ingredientGateway, logger}
+func NewRecipeGateway(ingredientGateway ing.IIngredientGateway, db *sql.DB, logger log.ILogger) *RecipeGateway {
+	return &RecipeGateway{ingredientGateway, db, logger}
 }
 
-func (g *RecipeGateway) GetRecipe(id string) (*Recipe, *RecipeError) {
-	repo := infra.NewFileRecipeRepository("../assets/recipes", g.ingredientGateway.ParseIngredientQuantity, g.logger)
+func (g *RecipeGateway) GetRecipe(id uint64) (*Recipe, error) {
+	repo := infra.NewSQLRecipeRepository(g.db, g.logger)
 	useCase := app.NewGetRecipeUseCase(repo.Get, g.logger)
 
 	return useCase.Exec(id)
-}
-
-func (g *RecipeGateway) FindRecipes(params *dom.FindRecipesParams) []*dom.Recipe {
-	repo := infra.NewFileRecipeRepository("../assets/recipes", g.ingredientGateway.ParseIngredientQuantity, g.logger)
-	useCase := app.NewFindRecipesUseCase(g.logger, repo.Find)
-
-	return useCase.Exec(params)
 }
 
 func (g *RecipeGateway) RegisterRoutes(server srv.IServeHttp) {

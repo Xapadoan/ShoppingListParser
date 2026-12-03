@@ -2,6 +2,7 @@ package presentation
 
 import (
 	"encoding/json"
+	"strconv"
 
 	rcp "github.com/Xapadoan/shplsprsr/recipe"
 	app "github.com/Xapadoan/shplsprsr/shopping-list/application"
@@ -25,15 +26,15 @@ func NewCreateShoppingListHttpHandler(
 }
 
 func (h *CreateShoppingListHttpHandler) HandleGetRecipeShoppingList(req *srv.RouteRequest, res *srv.RouteResponse) *srv.ServerError {
-	body, bodyErr := parseBody(req.Body)
+	body, bodyErr := h.parseBody(req.Body)
 	if bodyErr != nil {
-		h.logger.Debug("Bad Body")
+		h.logger.Debug("Bad Body:", bodyErr.Error())
 		return &srv.ServerError{Code: srv.BadRequest}
 	}
 
 	list, listErr := h.useCase.Exec(body)
 	if listErr != nil {
-		h.logger.Warn("Failed to create shopping list for recipe", req.Params[0])
+		h.logger.Warn("Failed to create shopping list")
 		return &srv.ServerError{Code: srv.Internal}
 	}
 
@@ -49,12 +50,41 @@ func (h *CreateShoppingListHttpHandler) HandleGetRecipeShoppingList(req *srv.Rou
 	return nil
 }
 
-func parseBody(body string) (*app.CreateShoppingListParams, error) {
+type CreateShoppingListOldParams []*struct {
+	RecipeIds            []string
+	NumberOfPeopleEating uint8
+}
+
+func (h *CreateShoppingListHttpHandler) parseBody(body string) (*app.CreateShoppingListParams, error) {
 	var params app.CreateShoppingListParams
-	err := json.Unmarshal([]byte(body), &params)
-	if err != nil {
-		return nil, err
+	newJSONErr := json.Unmarshal([]byte(body), &params)
+	if newJSONErr == nil {
+		return &params, nil
 	}
 
-	return &params, nil
+	var newParams app.CreateShoppingListParams
+	var oldParams CreateShoppingListOldParams
+	oldJSONErr := json.Unmarshal([]byte(body), &oldParams)
+	if oldJSONErr != nil {
+		return nil, oldJSONErr
+	}
+
+	for _, p := range oldParams {
+		ids := []uint64{}
+		for _, id := range p.RecipeIds {
+			asUint, err := strconv.ParseUint(id, 10, 64)
+			if err != nil {
+				return nil, err
+			}
+
+			ids = append(ids, asUint)
+		}
+
+		newParams = append(newParams, &struct {
+			RecipeIds            []uint64
+			NumberOfPeopleEating uint8
+		}{RecipeIds: ids, NumberOfPeopleEating: p.NumberOfPeopleEating})
+	}
+
+	return &newParams, nil
 }
