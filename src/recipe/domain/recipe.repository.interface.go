@@ -2,15 +2,20 @@ package domain
 
 import (
 	ing "github.com/Xapadoan/shplsprsr/ingredient/domain"
+	srd "github.com/Xapadoan/shplsprsr/shared"
 )
 
 type IGetFileRecipe = func(filename string) (*Recipe, error)
 type IGetRecipe = func(id uint64) (*Recipe, error)
 
-type FindRecipesParams struct {
+type FindRecipesFilter struct {
 	Ids []uint64
 }
-type IFindRecipe func(params *FindRecipesParams) []*Recipe
+type FindRecipesParams struct {
+	Filters    *FindRecipesFilter
+	Pagination *srd.Pagination
+}
+type IFindRecipe func(params *FindRecipesParams) ([]*RecipePreview, error)
 
 type CreateRecipeParams struct {
 	Name                 string

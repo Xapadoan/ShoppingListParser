@@ -6,6 +6,14 @@ import (
 	dom "github.com/Xapadoan/shplsprsr/recipe/domain"
 )
 
+type RecipeModel struct {
+	Id          uint64
+	Name        string
+	Quantity    uint8
+	Ingredients []string
+	Steps       []string
+}
+
 func RecipeAsJsonBody(r *dom.Recipe) ([]byte, error) {
 	var ingredientsAsString []string
 	for _, i := range r.Ingredients() {
@@ -16,14 +24,10 @@ func RecipeAsJsonBody(r *dom.Recipe) ([]byte, error) {
 		ingredientsAsString = append(ingredientsAsString, string(ingredientAsJson))
 	}
 
-	jsonRecipeBody, jsonRecipeError := json.Marshal(struct {
-		Name        string
-		Quantity    int
-		Ingredients []string
-		Steps       []string
-	}{
+	jsonRecipeBody, jsonRecipeError := json.Marshal(RecipeModel{
+		r.Id(),
 		r.Name(),
-		int(r.NumberOfPeopleEating()),
+		r.NumberOfPeopleEating(),
 		ingredientsAsString,
 		r.Steps(),
 	})
@@ -33,4 +37,22 @@ func RecipeAsJsonBody(r *dom.Recipe) ([]byte, error) {
 	}
 
 	return jsonRecipeBody, nil
+}
+
+type RecipePreviewModel struct {
+	Id   uint64
+	Name string
+}
+
+func RecipePreviewsAsJsonBody(r []*dom.RecipePreview) ([]byte, error) {
+	copy := make([]RecipePreviewModel, len(r))
+	for i, p := range r {
+		copy[i] = RecipePreviewModel{Id: p.Id(), Name: p.Name()}
+	}
+	jsonArray, err := json.Marshal(struct{ Recipes []RecipePreviewModel }{Recipes: copy})
+	if err != nil {
+		return nil, err
+	}
+
+	return jsonArray, err
 }

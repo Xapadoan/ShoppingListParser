@@ -31,7 +31,7 @@ func (g *RecipeGateway) GetRecipe(id uint64) (*Recipe, error) {
 }
 
 func (g *RecipeGateway) RegisterRoutes(server srv.IServeHttp) {
-	handler := pres.NewGetRecipeHandler(g.logger, g.GetRecipe)
+	getHandler := pres.NewGetRecipeHandler(g.logger, g.GetRecipe)
 	server.RegisterRoute(srv.Route{
 		Method: srv.GET,
 		Path:   "/recipe/{id}",
@@ -41,6 +41,18 @@ func (g *RecipeGateway) RegisterRoutes(server srv.IServeHttp) {
 
 			return nil
 		},
-		HandleRequest: handler.HandleGetRecipe,
+		HandleRequest: getHandler.HandleGetRecipe,
+	})
+
+	repo := infra.NewSQLRecipeRepository(g.db, g.logger)
+	usecase := app.NewFindRecipesUseCase(repo.Find, g.logger)
+	findHandler := pres.NewFindRecipesHandler(usecase.Exec, g.logger)
+	server.RegisterRoute(srv.Route{
+		Method: srv.GET,
+		Path:   "/recipe",
+		ParseURL: func(url string, req *srv.RouteRequest) *srv.ServerError {
+			return nil
+		},
+		HandleRequest: findHandler.HandleFindRequest,
 	})
 }
