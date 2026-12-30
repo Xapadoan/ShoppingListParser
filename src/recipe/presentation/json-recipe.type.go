@@ -3,32 +3,30 @@ package presentation
 import (
 	"encoding/json"
 
+	ing "github.com/Xapadoan/shplsprsr/ingredient"
+
 	dom "github.com/Xapadoan/shplsprsr/recipe/domain"
 )
 
-type RecipeModel struct {
+type recipeModel struct {
 	Id          uint64
 	Name        string
 	Quantity    uint8
-	Ingredients []string
+	Ingredients []ing.IngredientQuantity
 	Steps       []string
 }
 
 func RecipeAsJsonBody(r *dom.Recipe) ([]byte, error) {
-	var ingredientsAsString []string
+	var ingredients []ing.IngredientQuantity
 	for _, i := range r.Ingredients() {
-		ingredientAsJson, jsonIngredientErr := json.Marshal(i)
-		if jsonIngredientErr != nil {
-			return nil, jsonIngredientErr
-		}
-		ingredientsAsString = append(ingredientsAsString, string(ingredientAsJson))
+		ingredients = append(ingredients, ing.IngredientQuantity{Name: i.Name, Amount: i.Amount, Unit: i.Unit})
 	}
 
-	jsonRecipeBody, jsonRecipeError := json.Marshal(RecipeModel{
+	jsonRecipeBody, jsonRecipeError := json.Marshal(recipeModel{
 		r.Id(),
 		r.Name(),
 		r.NumberOfPeopleEating(),
-		ingredientsAsString,
+		ingredients,
 		r.Steps(),
 	})
 
