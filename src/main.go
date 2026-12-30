@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+
 	db "github.com/Xapadoan/shplsprsr/database"
 	"github.com/Xapadoan/shplsprsr/env"
 	ing "github.com/Xapadoan/shplsprsr/ingredient"
@@ -40,5 +42,10 @@ func runServer() {
 		menuGateway,
 	)
 	shoppingListGateway.RegisterRoutes(server)
-	server.Start(8040)
+
+	address := os.Getenv("ADDRESS")
+	if len(address) < 1 {
+		return
+	}
+	server.Start(address)
 }

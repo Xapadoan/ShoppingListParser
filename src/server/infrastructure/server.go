@@ -3,7 +3,7 @@ package infrastructure
 import (
 	"io"
 	"net/http"
-	"strconv"
+	"os"
 
 	dom "github.com/Xapadoan/shplsprsr/server/domain"
 
@@ -54,7 +54,7 @@ func (server *HttpMuxServer) RegisterRoute(route dom.Route) {
 
 func addCorsHeaders(res http.ResponseWriter) {
 	headers := res.Header()
-	headers.Add("Access-Control-Allow-Origin", "http://localhost:4200")
+	headers.Add("Access-Control-Allow-Origin", os.Getenv("ALLOWED_ORIGIN"))
 	headers.Add("Access-Control-Allow-Headers", "Content-Type, Origin, Accept")
 	headers.Add("Access-Control-Allow-Methods", "GET,POST,PUT,OPTIONS")
 }
@@ -72,10 +72,9 @@ func corsMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func (server *HttpMuxServer) Start(port int) {
+func (server *HttpMuxServer) Start(address string) {
 	server.logger.Debug("Starting HttpMuxServer")
 
-	portAsString := strconv.Itoa(port)
-	server.logger.Info("Server Listening on http://localhost:" + portAsString)
-	http.ListenAndServe(":"+portAsString, corsMiddleware(server.http))
+	server.logger.Info("Server Listening on " + address)
+	http.ListenAndServe(address, corsMiddleware(server.http))
 }
