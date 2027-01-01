@@ -45,8 +45,9 @@ func (g *RecipeGateway) RegisterRoutes(server srv.IServeHttp) {
 	})
 
 	repo := infra.NewSQLRecipeRepository(g.db, g.logger)
-	usecase := app.NewFindRecipesUseCase(repo.Find, g.logger)
-	findHandler := pres.NewFindRecipesHandler(usecase.Exec, g.logger)
+
+	findUsecase := app.NewFindRecipesUseCase(repo.Find, g.logger)
+	findHandler := pres.NewFindRecipesHandler(findUsecase.Exec, g.logger)
 	server.RegisterRoute(srv.Route{
 		Method: srv.GET,
 		Path:   "/recipe",
@@ -54,5 +55,20 @@ func (g *RecipeGateway) RegisterRoutes(server srv.IServeHttp) {
 			return nil
 		},
 		HandleRequest: findHandler.HandleFindRequest,
+	})
+
+	createUsecase := app.NewCreateRecipeUsecase(repo.Create, g.logger)
+	createHandler := pres.NewCreateRecipeHandler(
+		g.ingredientGateway.ParseIngredientQuantity,
+		createUsecase.Exec,
+		g.logger,
+	)
+	server.RegisterRoute(srv.Route{
+		Method: srv.POST,
+		Path:   "/recipe",
+		ParseURL: func(url string, req *srv.RouteRequest) *srv.ServerError {
+			return nil
+		},
+		HandleRequest: createHandler.HandleCreateRequest,
 	})
 }

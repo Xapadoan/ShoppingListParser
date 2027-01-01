@@ -19,8 +19,6 @@ func NewCreateMenuCollectionHandler(logger log.ILogger) *CreateMenuCollectionHan
 }
 
 func (h *CreateMenuCollectionHandler) HandleCreateMenuCollection(req *srv.RouteRequest, res *srv.RouteResponse) *srv.ServerError {
-	h.logger.Debug("Creating new menu")
-
 	params, parseBodyErr := parseCreateMenuCollectionParams(req.Body)
 	if parseBodyErr != nil {
 		h.logger.Debug("Bad Body:\n", req.Body, "\nParsing failed:\n", parseBodyErr.Error())
