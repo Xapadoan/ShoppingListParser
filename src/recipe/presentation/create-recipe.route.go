@@ -38,7 +38,7 @@ func (h *CreateRecipeHandler) HandleCreateRequest(req *srv.RouteRequest, res *sr
 		return &srv.ServerError{Code: srv.Internal}
 	}
 
-	json, err := json.Marshal(recipe)
+	json, err := RecipeAsJsonBody(recipe)
 	if err != nil {
 		h.logger.Error(err, "Marshal JSON failed")
 		return &srv.ServerError{Code: srv.Internal}
